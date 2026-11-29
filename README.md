@@ -1,98 +1,63 @@
-# Lynx Test Framework
+# Lynx
 
-Open-source Java BDD framework for API and web testing that keeps its tests honest.
-Owner: Manas Purohit (github.com/avtaritt). Licence: MIT.
+**A Java BDD framework for API and web testing that keeps its tests honest.**
 
-The full plan is the "Lynx Test Framework: Architecture Plan" doc. This file is the
-short version every coding session must follow.
+AI can now write, review and repair tests. A test that an AI "fixed" can turn green simply because it stopped checking the thing that was broken. Lynx is a test automation framework built around strong assertions, and it is growing a guard that detects when a change quietly weakens them.
 
-## Independence rule
+> **Status:** early development. Stage 1 (project skeleton and CI) is in place. See the roadmap below.
 
-Lynx must never contain code, data, names or structure taken from Thor, Boots, TCS or
-any client work. Write everything fresh. If something looks like it came from a client
-codebase, stop and ask.
+## What Lynx will offer
 
-## Stack
-
-- Java 25 (Temurin), Maven multi-module with the Maven wrapper (`./mvnw`)
-- Cucumber 8 on the JUnit Platform (`cucumber-junit-platform-engine`)
-- PicoContainer for dependency injection between step classes
-- Selenium 4.51+ (Selenium Manager handles drivers), RestAssured 6.3+, Jackson, AssertJ
-- Allure Java 3.x (`allure-cucumber8-jvm`) for reports
-- ArchUnit for layering rules, Spotless for formatting, gitleaks in CI
-- Docker Compose for the demo apps: Restful-Booker (port 3001), OWASP Juice Shop (port 3000)
+- **BDD with Cucumber 8:** business-readable scenarios on the JUnit Platform, with parallel runs and tag filtering
+- **API testing** on RestAssured through one `ApiClient`: base URLs, auth, token caching and reporting handled once
+- **UI testing** on Selenium 4 with explicit waits only, a fresh browser per scenario and screenshots on failure
+- **Configuration per environment**, with secrets read from environment variables or a vault, never from the repo
+- **Allure reports** with steps, request logs and screenshots
+- **Honest self-healing:** a renamed button can be found again, but every heal is reported with a suggested fix, and checks never heal
+- **lynx-guard:** scores assertion strength and fails a pull request that weakens tests
 
 ## Modules
 
-| Module | Owns |
+| Module | Purpose |
 |---|---|
-| `lynx-core` | `LynxConfig` (per-environment config), `SecretProvider`, `ScenarioContext`, test data loading, destructive operation guard, logging |
-| `lynx-api` | `ApiClient`, auth strategies, `CachedToken`, Allure request/response logging, OpenAPI contract checks |
-| `lynx-ui` | Driver factory and lifecycle, `BasePage` with explicit waits, screenshot on failure, self-healing locators (Stage 3) |
-| `lynx-bdd` | Cucumber setup, shared hooks, generic reusable steps, parameter types, DI wiring |
-| `lynx-examples` | Feature files, steps, page objects, service clients for the two demo apps |
-| `lynx-guard` | Stage 3, standalone: assertion strength scoring, before/after diff, Maven plugin, PR gate |
-| `lynx-lab` | Stage 4: AI repair experiments for the "Green but Blind" paper |
+| `lynx-core` | Configuration, secrets, scenario context, test data, safety guards |
+| `lynx-api` | API client, auth strategies, token cache |
+| `lynx-ui` | WebDriver lifecycle, page object base class, self-healing locators |
+| `lynx-bdd` | Cucumber setup, shared hooks, reusable steps |
+| `lynx-examples` | Scenarios against Restful-Booker and OWASP Juice Shop |
 
-Base package: `io.github.avtaritt.lynx`.
+## Quick start
 
-## Layering rules (enforced by ArchUnit tests)
-
-1. Feature file -> step definitions -> page object or service client -> framework module. Never skip a layer.
-2. Step classes never import `org.openqa.selenium` or `io.restassured`.
-3. All waiting goes through `BasePage` explicit waits. Implicit wait stays 0. `Thread.sleep` is banned.
-4. One step class and one page/client class per feature. Class names end in `Steps`, `Page` or `Client`.
-5. No hard-coded URLs, credentials or environment names. Everything comes from `LynxConfig`.
-6. Locators are `private static final` fields in the page object. Prefer id or data-test, then CSS. XPath only as a last resort.
-
-## Assertion strength rules (the heart of Lynx)
-
-1. Assert values, not presence. `isEqualTo(150)`, never just `isNotNull()`.
-2. Every Then step asserts something. Every scenario has at least one value assertion.
-3. Negative scenarios also check that nothing changed (e.g. 403 AND the booking is unchanged).
-4. Never catch an assertion error to continue. Soft assertions only if collected and reported together.
-5. Prefer comparing whole objects (records) so a new field cannot go unchecked.
-
-## Secrets
-
-- No secret in the repo, in property files, or in logs. Ever.
-- Secrets come through `SecretProvider`: environment variables (`LYNX_*`) and a git-ignored `.env` locally; GitHub Actions secrets in CI.
-- Mask Authorization headers, token cookies and password fields as `****` in logs and Allure.
-- Restful-Booker and Juice Shop demo credentials are public and may live in `lynx.properties`.
-
-## Self-healing (Stage 3, lynx-ui)
-
-- Heals only how an element is found, for actions (click, type). Never heals reads used in assertions.
-- Every heal is reported in Allure with old locator, element used, score and a suggested fix.
-- `ui.healing.mode`: `off`, `warn` (local default), `fail` (CI default).
-- Fingerprints update only on clean, unhealed passes.
-
-## BDD conventions
-
-- One feature per capability. Describe behaviour, not clicks.
-- Background for shared setup, Scenario Outline for data variations, about 7 steps max per scenario.
-- Tags: `@api` `@ui` `@e2e`, `@smoke` `@regression`, `@booker` `@juiceshop`, `@destructive`, `@wip` (excluded in CI).
-- `ScenarioContext` is fresh per scenario; scenarios must be able to run in parallel.
-
-## Working agreements for coding sessions
-
-- Plan before building. For any new module or feature, outline the classes and get approval first.
-- Keep changes small and focused; show diffs for review.
-- Every framework class gets unit tests; every public framework class gets a short Javadoc.
-- Run `./mvnw verify` before saying something is done, and report real results.
-- If the same fix fails twice, stop, explain what is happening, and ask Manas to check manually.
-- No em dashes in docs or UI text.
-
-## Environment notes
-
-- The repo lives in a OneDrive-synced folder. If builds hit locked files in `target/`, pause OneDrive sync or move the repo outside OneDrive.
-- Selenium 4.51+: `ExpectedCondition` no longer implements Guava's `Function`. Use Selenium's own types only.
-
-## Commands
+Requirements: Java 25, Docker.
 
 ```bash
-docker compose up -d                 # start demo apps
-./mvnw verify                        # build + all tests
-./mvnw verify -Dcucumber.filter.tags="@smoke"
-./mvnw -pl lynx-examples allure:serve
+# Start the demo apps
+docker compose up -d
+
+# Build and run everything
+./mvnw verify          # Windows: .\mvnw.cmd verify
 ```
+
+## Roadmap
+
+| Stage | Scope |
+|---|---|
+| 1. Foundations | Project skeleton, CI, core, API, UI and BDD modules |
+| 2. Coverage and quality | Full scenario coverage for both demo apps, layering rules, test data, contract checks |
+| 3. lynx-guard and self-healing | Assertion strength scoring, pull request gate, honest self-healing |
+| 4. Research | Experiments measuring how often AI-repaired tests lose their assertions |
+
+## Design principles
+
+1. Assert values, not presence.
+2. Negative tests check that nothing changed, not just the error code.
+3. Each layer has one job: scenarios describe behaviour, steps translate, page objects and clients know the app, and only the framework touches Selenium and RestAssured.
+4. No secret ever lives in the repo.
+
+## Author
+
+Built by [Manas Purohit](https://www.linkedin.com/in/manas-purohit-53a083302/), SDET.
+
+## License
+
+[MIT](LICENSE)

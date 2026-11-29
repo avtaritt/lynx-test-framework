@@ -20,3 +20,6 @@ allure-report/
 .env
 *.env
 !.env.example
+
+# Local AI assistant config (kept on this machine only)
+CLAUDE.md
