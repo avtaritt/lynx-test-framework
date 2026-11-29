@@ -1,0 +1,16 @@
+# Demo apps that Lynx tests against.
+#   Start:  docker compose up -d
+#   Stop:   docker compose down
+# Image versions will be pinned to fixed tags once the first scenarios pass (Stage 2).
+services:
+  restful-booker:
+    image: mwinteringham/restfulbooker:latest
+    container_name: lynx-restful-booker
+    ports:
+      - "3001:3001"
+
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: lynx-juice-shop
+    ports:
+      - "3000:3000"

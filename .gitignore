@@ -1,0 +1,22 @@
+# Build output
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Reports
+allure-results/
+allure-report/
+
+# Secrets: never commit these
+.env
+*.env
+!.env.example
