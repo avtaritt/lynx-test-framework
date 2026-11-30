@@ -12,21 +12,18 @@
 
     <artifactId>lynx-core</artifactId>
     <name>Lynx Core</name>
-    <description>Configuration, secrets, scenario context, test data and guards.</description>
 
     <dependencies>
         <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
-
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>
-            <!-- Pins the launcher to the same JUnit version so Surefire runs JUnit 6 tests reliably -->
             <groupId>org.junit.platform</groupId>
             <artifactId>junit-platform-launcher</artifactId>
             <scope>test</scope>

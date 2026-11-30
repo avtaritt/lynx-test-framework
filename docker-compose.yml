@@ -1,7 +1,3 @@
-# Demo apps that Lynx tests against.
-#   Start:  docker compose up -d
-#   Stop:   docker compose down
-# Image versions will be pinned to fixed tags once the first scenarios pass (Stage 2).
 services:
   restful-booker:
     image: mwinteringham/restfulbooker:latest
@@ -14,3 +10,10 @@ services:
     container_name: lynx-juice-shop
     ports:
       - "3000:3000"
+
+  the-internet:
+    image: ghcr.io/saucelabs/the-internet:latest
+    build: https://github.com/saucelabs/the-internet.git
+    container_name: lynx-the-internet
+    ports:
+      - "7080:5000"

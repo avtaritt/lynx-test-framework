@@ -1,0 +1,17 @@
+{
+  "name": "Lynx Test Report",
+  "output": "../allure-report",
+  "historyPath": "../.allure-history/history.jsonl",
+  "plugins": {
+    "awesome": {
+      "options": {
+        "reportName": "Lynx Test Report",
+        "singleFile": true,
+        "theme": "auto",
+        "layout": "split",
+        "groupBy": ["feature"],
+        "stepTreeExpansion": "expand_failed_only"
+      }
+    }
+  }
+}

@@ -12,12 +12,29 @@
 
     <artifactId>lynx-ui</artifactId>
     <name>Lynx UI</name>
-    <description>Browser testing layer built on Selenium WebDriver.</description>
 
     <dependencies>
         <dependency>
             <groupId>io.github.avtaritt</groupId>
             <artifactId>lynx-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.platform</groupId>
+            <artifactId>junit-platform-launcher</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
         </dependency>
     </dependencies>
 </project>

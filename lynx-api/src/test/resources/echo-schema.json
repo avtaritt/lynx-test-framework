@@ -1,0 +1,12 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["method", "path", "headers", "number", "ok", "tags"],
+  "properties": {
+    "method": {"type": "string"},
+    "path": {"type": "string"},
+    "number": {"type": "integer"},
+    "ok": {"type": "boolean"},
+    "tags": {"type": "array", "items": {"type": "string"}}
+  }
+}

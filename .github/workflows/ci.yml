@@ -11,17 +11,65 @@ permissions:
 
 jobs:
   build:
-    name: Build
+    name: Build and test
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    env:
+      LYNX_UI_HEADLESS: "true"
+
+    services:
+      restful-booker:
+        image: mwinteringham/restfulbooker:latest
+        ports:
+          - 3001:3001
+      juice-shop:
+        image: bkimminich/juice-shop:latest
+        ports:
+          - 3000:3000
+      the-internet:
+        image: ghcr.io/saucelabs/the-internet:latest
+        ports:
+          - 7080:5000
+
     steps:
       - name: Check out code
         uses: actions/checkout@v5
+
       - name: Set up Java 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - name: Build and verify
-        run: ./mvnw -B -ntp verify
+
+      - name: Cache Node and Allure
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools
+            ~/.npm
+          key: allure-${{ hashFiles('pom.xml') }}
+
+      - name: Wait for demo apps
+        run: |
+          wait_for() {
+            for i in $(seq 1 60); do
+              if curl -fs -o /dev/null "$1"; then echo "$1 is up"; return 0; fi
+              sleep 2
+            done
+            echo "$1 did not start in time"; return 1
+          }
+          wait_for http://localhost:3001/ping
+          wait_for http://localhost:3000
+          wait_for http://localhost:7080
+
+      - name: Build and test
+        run: ./mvnw -B -ntp verify -Dtags="not @wip and not @needs-display"
+
+      - name: Upload Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: lynx-examples/target/allure-report
+          if-no-files-found: warn
