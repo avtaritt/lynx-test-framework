@@ -1,5 +1,8 @@
 # Lynx
 
+[![CI](https://github.com/avtaritt/lynx-test-framework/actions/workflows/ci.yml/badge.svg)](https://github.com/avtaritt/lynx-test-framework/actions/workflows/ci.yml)
+[![JitPack](https://jitpack.io/v/avtaritt/lynx-test-framework.svg)](https://jitpack.io/#avtaritt/lynx-test-framework)
+
 **A Java BDD framework for API and web testing that keeps its tests honest.**
 
 AI can now write, review and repair tests. A test that an AI "fixed" can turn green simply because it stopped checking the thing that was broken. Lynx is built around strong assertions, and is growing a guard that detects when a change quietly weakens them.
@@ -48,6 +51,32 @@ In Windows PowerShell put the whole option in quotes, because `@` is special the
 Only matching scenarios run and are counted. Scenarios tagged `@needs-display` use the system clipboard and only run with a visible browser.
 
 The default is `not @wip`.
+
+## Use Lynx in your own project
+
+**Start a new project from this repo:** click **Use this template** at the top of this page, then replace the examples with your own steps and features.
+
+**Add Lynx to an existing Maven project:**
+
+```xml
+<repositories>
+  <repository>
+    <id>jitpack.io</id>
+    <url>https://jitpack.io</url>
+  </repository>
+</repositories>
+
+<dependencies>
+  <dependency>
+    <groupId>com.github.avtaritt.lynx-test-framework</groupId>
+    <artifactId>lynx-bdd</artifactId>
+    <version>v0.1.0</version>
+    <scope>test</scope>
+  </dependency>
+</dependencies>
+```
+
+`lynx-bdd` brings in `lynx-core`, `lynx-api` and `lynx-ui`. Use `lynx-api` or `lynx-ui` alone if you only need one of them. Copy `lynx-examples` as the starting layout: a runner, `steps/`, `stepdefinitions/`, `features/` and one `lynx.properties`.
 
 ## Project layout
 
