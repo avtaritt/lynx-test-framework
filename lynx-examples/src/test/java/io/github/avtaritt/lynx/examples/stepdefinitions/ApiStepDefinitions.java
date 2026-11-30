@@ -18,6 +18,11 @@ public class ApiStepDefinitions {
         api.prepareBooking(guestName, price, checkin, checkout);
     }
 
+    @Given("the booking {string} from the test data")
+    public void prepareBookingFromTestData(String name) {
+        api.prepareBookingFromTestData(name);
+    }
+
     @Given("the booking exists")
     @When("I create the booking")
     public void createBooking() {

@@ -32,6 +32,13 @@ class TestDataTest {
     }
 
     @Test
+    void oneEntryOfAJsonFileCanBeRead() {
+        assertThat(TestData.readJsonEntry("sample.json", "guests", Map.class)).containsEntry("first", "Asha");
+        assertThatThrownBy(() -> TestData.readJsonEntry("sample.json", "missing", Map.class))
+                .hasMessage("No entry 'missing' in sample.json");
+    }
+
+    @Test
     void missingFileHasAClearMessage() {
         assertThatThrownBy(() -> TestData.readFile("nope.txt"))
                 .isInstanceOf(IllegalArgumentException.class)

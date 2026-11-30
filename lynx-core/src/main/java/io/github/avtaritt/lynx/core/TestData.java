@@ -1,5 +1,6 @@
 package io.github.avtaritt.lynx.core;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
@@ -60,6 +61,18 @@ public final class TestData {
     public static <T> T readJson(String classpathFile, Class<T> type) {
         try (InputStream in = open(classpathFile)) {
             return JSON.readValue(in, type);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not read JSON from " + classpathFile, e);
+        }
+    }
+
+    public static <T> T readJsonEntry(String classpathFile, String entry, Class<T> type) {
+        try (InputStream in = open(classpathFile)) {
+            JsonNode node = JSON.readTree(in).get(entry);
+            if (node == null) {
+                throw new IllegalArgumentException("No entry '" + entry + "' in " + classpathFile);
+            }
+            return JSON.treeToValue(node, type);
         } catch (IOException e) {
             throw new UncheckedIOException("Could not read JSON from " + classpathFile, e);
         }

@@ -435,13 +435,13 @@ public class UiStepDefinitions {
     }
 
     @Then("the alert says {string} and I accept it")
-    public void acceptAlert(String expected) {
+    public void verifyAlertAndAccept(String expected) {
         assertThat(ui.readAlertWithoutClosing()).isEqualTo(expected);
         assertThat(ui.readAndAcceptAlert()).isEqualTo(expected);
     }
 
     @Then("the alert says {string} and I dismiss it")
-    public void dismissAlert(String expected) {
+    public void verifyAlertAndDismiss(String expected) {
         assertThat(ui.readAndDismissAlert()).isEqualTo(expected);
     }
 

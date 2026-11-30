@@ -58,12 +58,18 @@ public class ApiSteps {
                 new BookingDates(checkin, checkout), "Breakfast");
     }
 
+    public void prepareBookingFromTestData(String name) {
+        booking = TestData.readJsonEntry("testdata/bookings.json", name, Booking.class);
+    }
+
     public void createBooking() {
         ApiResponse response = booker.post("/booking", booking).verifyStatus(200);
         CreatedBooking created = response.getBodyAs(CreatedBooking.class);
         assertThat(created.bookingid()).as("new booking id").isPositive();
         assertThat(created.booking()).as("booking returned on creation").isEqualTo(booking);
         bookingId = created.bookingid();
+        int createdId = bookingId;
+        context.addCleanup("delete booking " + createdId, () -> bookerWithToken().delete("/booking/" + createdId));
         context.setResponse(response);
     }
 
