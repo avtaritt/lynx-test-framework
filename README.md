@@ -5,6 +5,8 @@
 
 **A Java BDD framework for API and web testing that keeps its tests honest.**
 
+[Latest test report](https://avtaritt.github.io/lynx-test-framework/), updated on every push to `main`.
+
 AI can now write, review and repair tests. A test that an AI "fixed" can turn green simply because it stopped checking the thing that was broken. Lynx is built around strong assertions, and is growing a guard that detects when a change quietly weakens them.
 
 ## Quick start
@@ -33,6 +35,12 @@ Set `threads` in `lynx.properties` (default 4), or override it for one run:
 ```
 
 Or set the environment variable `LYNX_THREADS`. Each thread drives its own browser.
+
+## Retries and browsers
+
+A failed scenario is run once more before the build fails; if it then passes, it is reported as flaky. Turn this off with `-Dretries=0`.
+
+Run the browser tests in Firefox or Edge with `-Dui.browser=firefox` or `-Dui.browser=edge`. CI runs every scenario in Chrome and the UI scenarios again in Firefox.
 
 ## Run by tags
 
@@ -85,7 +93,7 @@ The default is `not @wip`.
 | `lynx-core` | `LynxConfig`, `TestData`, `ScenarioContext`, `Masking`, `SecretProvider` | Settings, secrets, test data, sharing values between steps |
 | `lynx-api` | `ApiClient`, `ApiResponse`, `AuthStrategy` | Every HTTP method with or without headers, query, form, file, path parameters, cookies; built-in checks such as `verifyStatus`, `verifyValue`, `verifyMatchesSchema` |
 | `lynx-ui` | `BasePage`, `BrowserSession`, `Locator` | Explicit, fluent and implicit waits; six ways to type; dropdowns, frames, shadow DOM, tabs, alerts, cookies, tables; built-in checks such as `verifyText`, `verifyVisible` |
-| `lynx-bdd` | `TestContext`, `LynxHooks`, `CommonSteps` | Ready-made steps for responses and pages, screenshots on failure |
+| `lynx-bdd` | `TestContext`, `LynxHooks`, `CommonSteps`, `LynxRules` | Ready-made steps for responses and pages, screenshots on failure |
 | `lynx-examples` | 5 Java files | Scenarios against Restful-Booker, OWASP Juice Shop and The Internet practice site |
 
 ```

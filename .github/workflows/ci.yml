@@ -11,11 +11,20 @@ permissions:
 
 jobs:
   build:
-    name: Build and test
+    name: Tests in ${{ matrix.browser }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chrome
+            tags: "not @wip and not @needs-display"
+          - browser: firefox
+            tags: "@ui and not @wip and not @needs-display"
     env:
       LYNX_UI_HEADLESS: "true"
+      LYNX_UI_BROWSER: ${{ matrix.browser }}
       LYNX_THREADS: "4"
 
     services:
@@ -52,6 +61,13 @@ jobs:
             ~/.npm
           key: allure-${{ hashFiles('pom.xml') }}
 
+      - name: Bring back report history
+        if: matrix.browser == 'chrome'
+        run: |
+          mkdir -p .allure-history
+          curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/gh-pages/history.jsonl" \
+            -o .allure-history/history.jsonl || rm -f .allure-history/history.jsonl
+
       - name: Wait for demo apps
         run: |
           wait_for() {
@@ -66,12 +82,29 @@ jobs:
           wait_for http://localhost:7080
 
       - name: Build and test
-        run: ./mvnw -B -ntp verify -Dtags="not @wip and not @needs-display"
+        run: ./mvnw -B -ntp verify "-Dtags=${{ matrix.tags }}"
 
       - name: Upload Allure report
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: allure-report
+          name: allure-report-${{ matrix.browser }}
           path: allure-report
           if-no-files-found: warn
+
+      - name: Prepare report for GitHub Pages
+        if: always() && matrix.browser == 'chrome' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          if [ -f .allure-history/history.jsonl ]; then cp .allure-history/history.jsonl allure-report/; fi
+
+      - name: Publish report to GitHub Pages
+        if: always() && matrix.browser == 'chrome' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./allure-report
+          publish_branch: gh-pages
+          force_orphan: true
+
+    permissions:
+      contents: write

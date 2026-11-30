@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "type": "object",
+  "required": ["status", "data"],
+  "properties": {
+    "status": {"type": "string", "enum": ["success"]},
+    "data": {
+      "type": "object",
+      "required": ["id", "Products"],
+      "properties": {
+        "id": {"type": "integer"},
+        "Products": {"type": "array"}
+      }
+    }
+  }
+}

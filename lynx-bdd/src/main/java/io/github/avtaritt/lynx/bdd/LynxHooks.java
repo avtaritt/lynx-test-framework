@@ -26,6 +26,11 @@ public class LynxHooks {
         }
     }
 
+    @After(order = 30000)
+    public void verifySoftChecks() {
+        context.verifySoftChecks();
+    }
+
     @After(order = 20000)
     public void runCleanups(Scenario scenario) {
         List<String> problems = context.runCleanups();

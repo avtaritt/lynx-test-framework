@@ -42,6 +42,7 @@
 
         <lynx.env>local</lynx.env>
         <tags>not @wip</tags>
+        <retries>1</retries>
 
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
@@ -171,6 +172,7 @@
                             <cucumber.filter.tags>${tags}</cucumber.filter.tags>
                             <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
                         </systemPropertyVariables>
+                        <rerunFailingTestsCount>${retries}</rerunFailingTestsCount>
                         <properties>
                             <configurationParameters>cucumber.junit-platform.naming-strategy=long</configurationParameters>
                         </properties>

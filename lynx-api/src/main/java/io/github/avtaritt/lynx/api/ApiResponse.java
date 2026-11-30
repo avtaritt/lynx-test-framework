@@ -3,6 +3,7 @@ package io.github.avtaritt.lynx.api;
 import io.restassured.http.Header;
 import io.restassured.module.jsv.JsonSchemaValidator;
 import io.restassured.response.Response;
+import org.assertj.core.api.SoftAssertions;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -111,6 +112,14 @@ public final class ApiResponse {
 
     public ApiResponse verifyValue(String jsonPath, boolean expected) {
         assertThat(response.jsonPath().getBoolean(jsonPath)).as("value at '%s'", jsonPath).isEqualTo(expected);
+        return this;
+    }
+
+    public ApiResponse verifyValues(Map<String, String> expected) {
+        SoftAssertions softly = new SoftAssertions();
+        expected.forEach((jsonPath, value) ->
+                softly.assertThat(getValue(jsonPath)).as("value at '%s'", jsonPath).isEqualTo(value));
+        softly.assertAll();
         return this;
     }
 
