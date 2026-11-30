@@ -18,6 +18,56 @@ public class ApiStepDefinitions {
         api.prepareBooking(guestName, price, checkin, checkout);
     }
 
+    @Given("the booking {string} from the test data")
+    public void prepareBookingFromTestData(String name) {
+        api.prepareBookingFromTestData(name);
+    }
+
+    @Given("the booking {string} from the test data with a unique last name")
+    public void prepareBookingWithUniqueLastName(String name) {
+        api.prepareBookingFromTestDataWithUniqueLastName(name);
+    }
+
+    @When("I fetch the booking with id {int}")
+    public void fetchBookingWithId(int id) {
+        api.fetchBookingWithId(id);
+    }
+
+    @When("I create a booking with only a first name")
+    public void createBookingWithOnlyFirstName() {
+        api.createBookingWithOnlyFirstName();
+    }
+
+    @When("I send malformed JSON as a new booking")
+    public void sendMalformedBooking() {
+        api.sendMalformedBooking();
+    }
+
+    @When("I try to change the total price to {int} with the token {string}")
+    public void changeTotalPriceWithToken(int price, String token) {
+        api.changeTotalPriceWithToken(price, token);
+    }
+
+    @When("I try to delete the booking without a token")
+    public void deleteBookingWithoutToken() {
+        api.deleteBookingWithoutToken();
+    }
+
+    @When("I search bookings by the guest's name")
+    public void searchBookingsByGuestName() {
+        api.searchBookingsByGuestName();
+    }
+
+    @Then("the search finds the booking")
+    public void verifySearchFindsTheBooking() {
+        api.verifySearchFindsTheBooking();
+    }
+
+    @When("I log in to the shop API with a wrong password")
+    public void loginToShopWithWrongPassword() {
+        api.loginToShopWithWrongPassword();
+    }
+
     @Given("the booking exists")
     @When("I create the booking")
     public void createBooking() {

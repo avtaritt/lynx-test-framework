@@ -25,6 +25,10 @@ public class ApiSteps {
         public Booking withFirstName(String newFirstName) {
             return new Booking(newFirstName, lastname, totalprice, depositpaid, bookingdates, additionalneeds);
         }
+
+        public Booking withLastName(String newLastName) {
+            return new Booking(firstname, newLastName, totalprice, depositpaid, bookingdates, additionalneeds);
+        }
     }
 
     public record BookingDates(String checkin, String checkout) {
@@ -58,12 +62,25 @@ public class ApiSteps {
                 new BookingDates(checkin, checkout), "Breakfast");
     }
 
+    public void prepareBookingFromTestData(String name) {
+        booking = TestData.readJsonEntry("testdata/bookings.json", name, Booking.class);
+    }
+
+    public void prepareBookingFromTestDataWithUniqueLastName(String name) {
+        prepareBookingFromTestData(name);
+        booking = booking.withLastName(booking.lastname() + "-" + TestData.randomText(8));
+    }
+
     public void createBooking() {
-        ApiResponse response = booker.post("/booking", booking).verifyStatus(200);
+        ApiResponse response = booker.post("/booking", booking)
+                .verifyStatus(200)
+                .verifyMatchesSchema("schemas/booking-created.json");
         CreatedBooking created = response.getBodyAs(CreatedBooking.class);
         assertThat(created.bookingid()).as("new booking id").isPositive();
         assertThat(created.booking()).as("booking returned on creation").isEqualTo(booking);
         bookingId = created.bookingid();
+        int createdId = bookingId;
+        context.addCleanup("delete booking " + createdId, () -> bookerWithToken().delete("/booking/" + createdId));
         context.setResponse(response);
     }
 
@@ -80,6 +97,7 @@ public class ApiSteps {
         ApiResponse response = bookerWithToken().put("/booking/" + bookingId, changed)
                 .verifyStatus(200)
                 .verifyBodyEquals(Booking.class, changed);
+        booking = changed;
         context.setResponse(response);
     }
 
@@ -91,11 +109,42 @@ public class ApiSteps {
         ApiResponse response = bookerWithToken().patch("/booking/" + bookingId, Map.of("firstname", firstName))
                 .verifyStatus(200)
                 .verifyValue("firstname", firstName);
+        booking = booking.withFirstName(firstName);
         context.setResponse(response);
     }
 
     public void deleteBookingWithToken() {
         context.setResponse(bookerWithToken().delete("/booking/" + bookingId));
+    }
+
+    public void fetchBookingWithId(int id) {
+        context.setResponse(booker.get("/booking/" + id));
+    }
+
+    public void createBookingWithOnlyFirstName() {
+        context.setResponse(booker.post("/booking", Map.of("firstname", "Asha")));
+    }
+
+    public void sendMalformedBooking() {
+        context.setResponse(booker.request().contentType("application/json").body("{\"firstname\": ").post("/booking"));
+    }
+
+    public void changeTotalPriceWithToken(int price, String token) {
+        context.setResponse(booker.withAuth(AuthStrategy.cookie("token", () -> token))
+                .put("/booking/" + bookingId, booking.withTotalPrice(price)));
+    }
+
+    public void deleteBookingWithoutToken() {
+        context.setResponse(booker.delete("/booking/" + bookingId));
+    }
+
+    public void searchBookingsByGuestName() {
+        context.setResponse(booker.getWithQuery("/booking",
+                Map.of("firstname", booking.firstname(), "lastname", booking.lastname())));
+    }
+
+    public void verifySearchFindsTheBooking() {
+        context.getResponse().verifyStatus(200).verifyListContains("bookingid", bookingId);
     }
 
     public void verifyBookingMatchesWhatWasSent() {
@@ -187,13 +236,18 @@ public class ApiSteps {
         ApiResponse login = shop.post("/rest/user/login", Map.of("email", customerEmail, "password", CUSTOMER_PASSWORD))
                 .verifyStatus(200)
                 .verifyValuePresent("authentication.token")
+                .verifyMatchesSchema("schemas/shop-login.json")
                 .verifyValue("authentication.umail", customerEmail);
         customerToken = login.getValue("authentication.token");
         customerBasketId = login.getInt("authentication.bid");
     }
 
+    public void loginToShopWithWrongPassword() {
+        context.setResponse(shop.post("/rest/user/login", Map.of("email", "admin@juice-sh.op", "password", "wrong")));
+    }
+
     public void openOwnBasketWithToken() {
-        context.setResponse(shop.withAuth(AuthStrategy.bearer(customerToken)).get("/rest/basket/" + customerBasketId));
+        context.setResponse(customerShop().get("/rest/basket/" + customerBasketId));
     }
 
     public void openOwnBasketWithoutToken() {
@@ -235,6 +289,10 @@ public class ApiSteps {
 
     public void sendHeadRequestToPracticeSite() {
         context.setResponse(practice.head("/"));
+    }
+
+    private ApiClient customerShop() {
+        return shop.withAuth(AuthStrategy.bearer(customerToken));
     }
 
     private ApiResponse fetchBooking() {

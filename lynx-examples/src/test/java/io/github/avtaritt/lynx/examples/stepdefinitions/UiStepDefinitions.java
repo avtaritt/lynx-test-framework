@@ -15,7 +15,6 @@ public class UiStepDefinitions {
 
     private final UiSteps ui;
     private final ApiSteps api;
-    private String confirmation;
 
     public UiStepDefinitions(UiSteps ui, ApiSteps api) {
         this.ui = ui;
@@ -146,36 +145,6 @@ public class UiStepDefinitions {
     @Then("the account menu offers the login option")
     public void verifyLoginOptionOffered() {
         ui.verifyLoginOptionOffered();
-    }
-
-    @When("I add {string} to the basket")
-    public void addToBasket(String productName) {
-        confirmation = ui.addToBasket(productName);
-    }
-
-    @Then("the confirmation {string} is shown")
-    public void verifyConfirmation(String expected) {
-        assertThat(confirmation).isEqualTo(expected);
-    }
-
-    @Then("the basket counter shows {int}")
-    public void verifyBasketCounter(int expected) {
-        ui.verifyBasketCounter(expected);
-    }
-
-    @When("I open the basket")
-    public void openBasket() {
-        ui.openBasket();
-    }
-
-    @Then("the basket contains only {string}")
-    public void verifyBasketContainsOnly(String productName) {
-        ui.verifyBasketContainsOnly(productName);
-    }
-
-    @Then("the basket total is {string}")
-    public void verifyBasketTotal(String total) {
-        ui.verifyBasketTotal(total);
     }
 
     @Given("I open the practice page {string}")
@@ -435,13 +404,13 @@ public class UiStepDefinitions {
     }
 
     @Then("the alert says {string} and I accept it")
-    public void acceptAlert(String expected) {
+    public void verifyAlertAndAccept(String expected) {
         assertThat(ui.readAlertWithoutClosing()).isEqualTo(expected);
         assertThat(ui.readAndAcceptAlert()).isEqualTo(expected);
     }
 
     @Then("the alert says {string} and I dismiss it")
-    public void dismissAlert(String expected) {
+    public void verifyAlertAndDismiss(String expected) {
         assertThat(ui.readAndDismissAlert()).isEqualTo(expected);
     }
 

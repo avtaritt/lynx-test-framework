@@ -24,6 +24,7 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.FluentWait;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import org.assertj.core.api.SoftAssertions;
 
 import java.awt.Toolkit;
 import java.awt.datatransfer.StringSelection;
@@ -32,6 +33,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 
@@ -559,6 +561,13 @@ public abstract class BasePage {
 
     protected void verifyText(Locator locator, String expected) {
         assertThat(waitForText(locator, expected)).as("text of %s", locator).isEqualTo(expected);
+    }
+
+    protected void verifyTexts(Map<Locator, String> expected) {
+        SoftAssertions softly = new SoftAssertions();
+        expected.forEach((locator, text) ->
+                softly.assertThat(waitForText(locator, text)).as("text of %s", locator).isEqualTo(text));
+        softly.assertAll();
     }
 
     protected void verifyTextContains(Locator locator, String expectedPart) {

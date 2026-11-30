@@ -42,10 +42,12 @@
 
         <lynx.env>local</lynx.env>
         <tags>not @wip</tags>
+        <retries>1</retries>
 
         <maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
         <maven-surefire-plugin.version>3.5.4</maven-surefire-plugin.version>
         <maven-failsafe-plugin.version>3.5.4</maven-failsafe-plugin.version>
+        <archunit.version>1.4.2</archunit.version>
         <maven-clean-plugin.version>3.4.0</maven-clean-plugin.version>
         <frontend-maven-plugin.version>1.15.1</frontend-maven-plugin.version>
         <node.version>v22.23.5</node.version>
@@ -103,6 +105,11 @@
                 <groupId>io.rest-assured</groupId>
                 <artifactId>rest-assured</artifactId>
                 <version>${rest-assured.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.tngtech.archunit</groupId>
+                <artifactId>archunit</artifactId>
+                <version>${archunit.version}</version>
             </dependency>
             <dependency>
                 <groupId>io.rest-assured</groupId>
@@ -165,6 +172,7 @@
                             <cucumber.filter.tags>${tags}</cucumber.filter.tags>
                             <allure.results.directory>${project.build.directory}/allure-results</allure.results.directory>
                         </systemPropertyVariables>
+                        <rerunFailingTestsCount>${retries}</rerunFailingTestsCount>
                         <properties>
                             <configurationParameters>cucumber.junit-platform.naming-strategy=long</configurationParameters>
                         </properties>

@@ -1,5 +1,9 @@
 package io.github.avtaritt.lynx.core;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -22,7 +26,11 @@ public class ScenarioContext {
         }
     }
 
+    private record Cleanup(String description, Runnable action) {
+    }
+
     private final Map<Key<?>, Object> values = new ConcurrentHashMap<>();
+    private final Deque<Cleanup> cleanups = new ArrayDeque<>();
 
     public <T> void set(Key<T> key, T value) {
         Objects.requireNonNull(key, "key");
@@ -57,5 +65,24 @@ public class ScenarioContext {
 
     public void clear() {
         values.clear();
+    }
+
+    public synchronized void addCleanup(String description, Runnable action) {
+        Objects.requireNonNull(description, "description");
+        Objects.requireNonNull(action, "action");
+        cleanups.push(new Cleanup(description, action));
+    }
+
+    public synchronized List<String> runCleanups() {
+        List<String> problems = new ArrayList<>();
+        while (!cleanups.isEmpty()) {
+            Cleanup cleanup = cleanups.pop();
+            try {
+                cleanup.action().run();
+            } catch (RuntimeException e) {
+                problems.add(cleanup.description() + " failed: " + e.getMessage());
+            }
+        }
+        return problems;
     }
 }

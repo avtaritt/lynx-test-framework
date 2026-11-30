@@ -168,6 +168,15 @@ class ApiClientTest {
     }
 
     @Test
+    void verifyValuesReportsEveryMismatchAtOnce() {
+        assertThatThrownBy(() -> api.get("/a").verifyValues(Map.of("method", "POST", "number", "7", "ok", "true")))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("value at 'method'")
+                .hasMessageContaining("value at 'number'")
+                .hasMessageNotContaining("value at 'ok'");
+    }
+
+    @Test
     void failedCheckExplainsWhatWasExpected() {
         assertThatThrownBy(() -> api.get("/a").verifyStatus(404))
                 .isInstanceOf(AssertionError.class)

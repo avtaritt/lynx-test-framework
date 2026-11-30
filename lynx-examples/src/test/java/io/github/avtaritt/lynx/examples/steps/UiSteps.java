@@ -9,6 +9,7 @@ import org.openqa.selenium.Keys;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -26,8 +27,6 @@ public class UiSteps extends BasePage {
     private static final Locator ACCOUNT_EMAIL = Locator.css("Shop.accountEmail", "button[aria-label='Go to user profile'] span");
     private static final Locator LOGIN_OPTION = Locator.id("Shop.loginOption", "navbarLoginButton");
     private static final Locator LOGOUT_OPTION = Locator.id("Shop.logoutOption", "navbarLogoutButton");
-    private static final Locator BASKET_BUTTON = Locator.css("Shop.basketButton", "button[aria-label='Show the shopping cart']");
-    private static final Locator BASKET_COUNTER = Locator.css("Shop.basketCounter", "button[aria-label='Show the shopping cart'] .fa-layers-counter");
     private static final Locator HEADING = Locator.css("Shop.heading", "main .heading");
     private static final Locator PRODUCT_CARDS = Locator.css("Shop.productCards", "app-product");
     private static final Locator PRODUCT_NAMES = Locator.css("Shop.productNames", "app-product .info-box .name");
@@ -40,13 +39,10 @@ public class UiSteps extends BasePage {
     private static final Locator DETAILS_NAME = Locator.css("Shop.detailsName", "mat-dialog-container h1");
     private static final Locator DETAILS_PRICE = Locator.css("Shop.detailsPrice", "mat-dialog-container .item-price");
     private static final Locator CLOSE_DETAILS_BUTTON = Locator.css("Shop.closeDetails", "button[aria-label='Close Dialog']");
-    private static final Locator CONFIRMATION = Locator.css("Shop.confirmation", ".mat-mdc-snack-bar-label");
     private static final Locator SHOP_EMAIL_FIELD = Locator.id("ShopLogin.email", "email");
     private static final Locator SHOP_PASSWORD_FIELD = Locator.id("ShopLogin.password", "password");
     private static final Locator SHOP_LOGIN_BUTTON = Locator.id("ShopLogin.loginButton", "loginButton");
     private static final Locator SHOP_LOGIN_ERROR = Locator.css("ShopLogin.error", "p.error");
-    private static final Locator BASKET_PRODUCT_NAMES = Locator.css("Basket.productNames", "mat-row .mat-column-product");
-    private static final Locator BASKET_TOTAL = Locator.id("Basket.total", "price");
 
     private static final Locator USERNAME_FIELD = Locator.id("Practice.username", "username");
     private static final Locator PASSWORD_FIELD = Locator.id("Practice.password", "password");
@@ -234,31 +230,6 @@ public class UiSteps extends BasePage {
     public void verifyLoginOptionOffered() {
         click(ACCOUNT_BUTTON);
         verifyVisible(LOGIN_OPTION);
-    }
-
-    public String addToBasket(String productName) {
-        click(product(productName, "//button[contains(@class,'btn-basket')]"));
-        waitForTextContains(CONFIRMATION, "basket");
-        return getText(CONFIRMATION);
-    }
-
-    public void verifyBasketCounter(int expected) {
-        verifyText(BASKET_COUNTER, String.valueOf(expected));
-    }
-
-    public void openBasket() {
-        click(BASKET_BUTTON);
-        waitForUrlContains("/basket");
-    }
-
-    public void verifyBasketContainsOnly(String productName) {
-        waitForVisible(BASKET_PRODUCT_NAMES);
-        assertThat(getTexts(BASKET_PRODUCT_NAMES)).containsExactly(productName);
-    }
-
-    public void verifyBasketTotal(String total) {
-        String text = getText(BASKET_TOTAL);
-        assertThat(text.substring(text.indexOf(':') + 1).replace("¤", "").strip()).as("basket total").isEqualTo(total);
     }
 
     public void openPracticePage(String path) {
@@ -619,8 +590,7 @@ public class UiSteps extends BasePage {
     }
 
     public void verifyColumns(String first, String second) {
-        verifyText(COLUMN_A_HEADER, first);
-        verifyText(COLUMN_B_HEADER, second);
+        verifyTexts(Map.of(COLUMN_A_HEADER, first, COLUMN_B_HEADER, second));
     }
 
     public void hoverOverUser(int number) {

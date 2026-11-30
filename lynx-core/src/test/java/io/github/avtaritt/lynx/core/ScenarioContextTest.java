@@ -2,6 +2,9 @@ package io.github.avtaritt.lynx.core;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -55,5 +58,22 @@ class ScenarioContextTest {
 
         context.clear();
         assertThat(context.has(TOKEN)).isFalse();
+    }
+
+    @Test
+    void cleanupsRunNewestFirstAndKeepGoingAfterAFailure() {
+        ScenarioContext context = new ScenarioContext();
+        List<String> order = new ArrayList<>();
+        context.addCleanup("first", () -> order.add("first"));
+        context.addCleanup("broken", () -> {
+            throw new IllegalStateException("server down");
+        });
+        context.addCleanup("last", () -> order.add("last"));
+
+        List<String> problems = context.runCleanups();
+
+        assertThat(order).containsExactly("last", "first");
+        assertThat(problems).containsExactly("broken failed: server down");
+        assertThat(context.runCleanups()).isEmpty();
     }
 }

@@ -4,6 +4,8 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import io.github.avtaritt.lynx.ui.BasePage;
 
+import java.util.Map;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class CommonSteps {
@@ -22,6 +24,11 @@ public class CommonSteps {
     @Then("the response field {string} is {string}")
     public void verifyResponseField(String jsonPath, String expected) {
         context.getResponse().verifyValue(jsonPath, expected);
+    }
+
+    @Then("the response has these values:")
+    public void verifyResponseValues(Map<String, String> expected) {
+        context.getResponse().verifyValues(expected);
     }
 
     @Then("the response field {string} is the number {int}")
