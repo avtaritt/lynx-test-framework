@@ -13,9 +13,10 @@ jobs:
   build:
     name: Build and test
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       LYNX_UI_HEADLESS: "true"
+      LYNX_THREADS: "4"
 
     services:
       restful-booker:
@@ -26,14 +27,15 @@ jobs:
         image: bkimminich/juice-shop:latest
         ports:
           - 3000:3000
-      the-internet:
-        image: ghcr.io/saucelabs/the-internet:latest
-        ports:
-          - 7080:5000
 
     steps:
       - name: Check out code
         uses: actions/checkout@v5
+
+      - name: Start The Internet practice site
+        run: |
+          docker build -t lynx-the-internet https://github.com/saucelabs/the-internet.git
+          docker run -d --name the-internet -p 7080:5000 lynx-the-internet
 
       - name: Set up Java 25
         uses: actions/setup-java@v5
@@ -53,7 +55,7 @@ jobs:
       - name: Wait for demo apps
         run: |
           wait_for() {
-            for i in $(seq 1 60); do
+            for i in $(seq 1 90); do
               if curl -fs -o /dev/null "$1"; then echo "$1 is up"; return 0; fi
               sleep 2
             done
@@ -68,8 +70,8 @@ jobs:
 
       - name: Upload Allure report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: allure-report
-          path: lynx-examples/target/allure-report
+          path: allure-report
           if-no-files-found: warn
