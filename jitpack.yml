@@ -1,4 +1,4 @@
 install:
   - curl -sSL "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse" -o jdk25.tar.gz
   - mkdir -p jdk25 && tar -xzf jdk25.tar.gz -C jdk25 --strip-components=1
-  - JAVA_HOME="$PWD/jdk25" ./mvnw -B -ntp install -DskipTests -pl lynx-core,lynx-api,lynx-ui,lynx-bdd -am
+  - JAVA_HOME="$PWD/jdk25" ./mvnw -B -ntp install -DskipTests -pl lynx-core,lynx-guard,lynx-api,lynx-ui,lynx-bdd -am

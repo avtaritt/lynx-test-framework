@@ -78,13 +78,66 @@ The default is `not @wip`.
   <dependency>
     <groupId>com.github.avtaritt.lynx-test-framework</groupId>
     <artifactId>lynx-bdd</artifactId>
-    <version>v0.1.0</version>
+    <version>v0.3.0</version>
     <scope>test</scope>
   </dependency>
 </dependencies>
 ```
 
 `lynx-bdd` brings in `lynx-core`, `lynx-api` and `lynx-ui`. Use `lynx-api` or `lynx-ui` alone if you only need one of them. Copy `lynx-examples` as the starting layout: a runner, `steps/`, `stepdefinitions/`, `features/` and one `lynx.properties`.
+
+**Use lynx-guard in another project.** lynx-guard needs nothing from the rest of Lynx, so any Java or Cucumber project can use it. It reads every `.java` file under `src/test/java/` and every `.feature` file. Add this workflow to the other project as `.github/workflows/guard.yml`:
+
+```yaml
+name: Lynx Guard
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  guard:
+    name: Assertion guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          path: head
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+      - uses: actions/checkout@v5
+        with:
+          repository: avtaritt/lynx-test-framework
+          ref: v0.3.0
+          path: lynx
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Build lynx-guard
+        working-directory: lynx
+        run: ./mvnw -B -ntp -q -pl lynx-guard -am package -DskipTests
+      - name: Compare assertions with the target branch
+        env:
+          REVIEWED: ${{ contains(github.event.pull_request.labels.*.name, 'assertions-reviewed') }}
+        run: |
+          flag=""
+          if [ "$REVIEWED" = "true" ]; then flag="--reviewed"; fi
+          java -jar lynx/lynx-guard/target/lynx-guard-*-cli.jar --base base --head head \
+            --markdown guard-report.md --json guard-report.json $flag
+      - name: Comment on the pull request
+        if: always() && hashFiles('guard-report.md') != ''
+        continue-on-error: true
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: lynx-guard
+          path: guard-report.md
+```
+
+Then create the label `assertions-reviewed` in that repository and, after the first run, make **Assertion guard** a required check. The guard runs on Java 25 even if the other project uses an older Java, because it only reads the source files. To use it as a library instead, depend on `lynx-guard` from JitPack like the snippet above.
 
 ## Project layout
 
