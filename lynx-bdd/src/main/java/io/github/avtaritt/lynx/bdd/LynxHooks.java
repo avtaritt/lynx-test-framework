@@ -4,8 +4,11 @@ import io.cucumber.java.After;
 import io.cucumber.java.AfterStep;
 import io.cucumber.java.Scenario;
 import io.github.avtaritt.lynx.ui.BrowserSession;
+import io.github.avtaritt.lynx.ui.HealEvent;
+import io.github.avtaritt.lynx.ui.SelfHealing;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class LynxHooks {
 
@@ -23,6 +26,16 @@ public class LynxHooks {
                 scenario.attach(browser.takeScreenshot(), "image/png", "Screenshot");
             } catch (RuntimeException ignored) {
             }
+        }
+    }
+
+    @After(order = 40000)
+    public void reportSelfHealing(Scenario scenario) {
+        List<HealEvent> heals = SelfHealing.endScenario();
+        if (!heals.isEmpty()) {
+            String text = heals.stream().map(HealEvent::describe).collect(Collectors.joining("\n"));
+            scenario.attach(text, "text/plain", "Self-healed locators (" + heals.size() + ")");
+            scenario.log("HEALED " + text);
         }
     }
 

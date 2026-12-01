@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,6 +56,8 @@ public abstract class BasePage {
             field.dispatchEvent(new Event('input', {bubbles: true}));
             field.dispatchEvent(new Event('change', {bubbles: true}));
             """;
+
+    private enum Need { VISIBLE, CLICKABLE, PRESENT }
 
     protected final WebDriver driver;
     private final Duration timeout;
@@ -192,7 +195,7 @@ public abstract class BasePage {
 
     protected void click(Locator locator) {
         waitUpTo(timeout).ignoring(ElementClickInterceptedException.class).until(ignored -> {
-            waitForClickable(locator).click();
+            forAction(locator, Need.CLICKABLE).click();
             return true;
         });
     }
@@ -207,27 +210,27 @@ public abstract class BasePage {
     }
 
     protected void clickWithJavaScript(Locator locator) {
-        executeScript("arguments[0].click();", waitForPresent(locator));
+        executeScript("arguments[0].click();", forAction(locator, Need.PRESENT));
     }
 
     protected void doubleClick(Locator locator) {
-        new Actions(driver).doubleClick(waitForClickable(locator)).perform();
+        new Actions(driver).doubleClick(forAction(locator, Need.CLICKABLE)).perform();
     }
 
     protected void rightClick(Locator locator) {
-        new Actions(driver).contextClick(waitForVisible(locator)).perform();
+        new Actions(driver).contextClick(forAction(locator, Need.VISIBLE)).perform();
     }
 
     protected void hover(Locator locator) {
-        new Actions(driver).moveToElement(waitForVisible(locator)).perform();
+        new Actions(driver).moveToElement(forAction(locator, Need.VISIBLE)).perform();
     }
 
     protected void dragAndDrop(Locator source, Locator target) {
-        new Actions(driver).dragAndDrop(waitForVisible(source), waitForVisible(target)).perform();
+        new Actions(driver).dragAndDrop(forAction(source, Need.VISIBLE), forAction(target, Need.VISIBLE)).perform();
     }
 
     protected void dragAndDropWithJavaScript(Locator source, Locator target) {
-        executeScript(DRAG_AND_DROP_SCRIPT, waitForVisible(source), waitForVisible(target));
+        executeScript(DRAG_AND_DROP_SCRIPT, forAction(source, Need.VISIBLE), forAction(target, Need.VISIBLE));
     }
 
     protected void scrollTo(Locator locator) {
@@ -243,13 +246,13 @@ public abstract class BasePage {
     }
 
     protected void check(Locator locator) {
-        if (!waitForClickable(locator).isSelected()) {
+        if (!forAction(locator, Need.CLICKABLE).isSelected()) {
             click(locator);
         }
     }
 
     protected void uncheck(Locator locator) {
-        if (waitForClickable(locator).isSelected()) {
+        if (forAction(locator, Need.CLICKABLE).isSelected()) {
             click(locator);
         }
     }
@@ -258,21 +261,21 @@ public abstract class BasePage {
         if (driver.getClass() == RemoteWebDriver.class) {
             ((RemoteWebDriver) driver).setFileDetector(new LocalFileDetector());
         }
-        waitForPresent(fileInput).sendKeys(file.toAbsolutePath().toString());
+        forAction(fileInput, Need.PRESENT).sendKeys(file.toAbsolutePath().toString());
     }
 
     protected void type(Locator locator, String text) {
-        WebElement field = waitForVisible(locator);
+        WebElement field = forAction(locator, Need.VISIBLE);
         field.clear();
         field.sendKeys(text);
     }
 
     protected void appendText(Locator locator, String text) {
-        waitForVisible(locator).sendKeys(text);
+        forAction(locator, Need.VISIBLE).sendKeys(text);
     }
 
     protected void typeSlowly(Locator locator, String text, Duration delayPerKey) {
-        WebElement field = waitForVisible(locator);
+        WebElement field = forAction(locator, Need.VISIBLE);
         field.clear();
         for (char key : text.toCharArray()) {
             field.sendKeys(String.valueOf(key));
@@ -281,35 +284,35 @@ public abstract class BasePage {
     }
 
     protected void typeWithActions(Locator locator, String text) {
-        WebElement field = waitForVisible(locator);
+        WebElement field = forAction(locator, Need.VISIBLE);
         field.clear();
         new Actions(driver).click(field).sendKeys(text).perform();
     }
 
     protected void typeWithJavaScript(Locator locator, String text) {
-        executeScript(SET_VALUE_SCRIPT, waitForPresent(locator), text);
+        executeScript(SET_VALUE_SCRIPT, forAction(locator, Need.PRESENT), text);
     }
 
     protected void pasteText(Locator locator, String text) {
         Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
-        WebElement field = waitForVisible(locator);
+        WebElement field = forAction(locator, Need.VISIBLE);
         field.clear();
         field.sendKeys(Keys.chord(shortcutKey(), "v"));
     }
 
     protected void copyAndPaste(Locator from, Locator to) {
-        waitForVisible(from).sendKeys(Keys.chord(shortcutKey(), "a"), Keys.chord(shortcutKey(), "c"));
-        WebElement target = waitForVisible(to);
+        forAction(from, Need.VISIBLE).sendKeys(Keys.chord(shortcutKey(), "a"), Keys.chord(shortcutKey(), "c"));
+        WebElement target = forAction(to, Need.VISIBLE);
         target.clear();
         target.sendKeys(Keys.chord(shortcutKey(), "v"));
     }
 
     protected void clearField(Locator locator) {
-        waitForVisible(locator).sendKeys(Keys.chord(shortcutKey(), "a"), Keys.DELETE);
+        forAction(locator, Need.VISIBLE).sendKeys(Keys.chord(shortcutKey(), "a"), Keys.DELETE);
     }
 
     protected void pressKey(Locator locator, Keys key) {
-        waitForVisible(locator).sendKeys(key);
+        forAction(locator, Need.VISIBLE).sendKeys(key);
     }
 
     protected void pressKeys(CharSequence... keys) {
@@ -370,19 +373,19 @@ public abstract class BasePage {
     }
 
     protected void selectByText(Locator dropdown, String visibleText) {
-        dropdown(dropdown).selectByVisibleText(visibleText);
+        actionDropdown(dropdown).selectByVisibleText(visibleText);
     }
 
     protected void selectByValue(Locator dropdown, String value) {
-        dropdown(dropdown).selectByValue(value);
+        actionDropdown(dropdown).selectByValue(value);
     }
 
     protected void selectByIndex(Locator dropdown, int index) {
-        dropdown(dropdown).selectByIndex(index);
+        actionDropdown(dropdown).selectByIndex(index);
     }
 
     protected void deselectAll(Locator dropdown) {
-        dropdown(dropdown).deselectAll();
+        actionDropdown(dropdown).deselectAll();
     }
 
     protected String getSelectedText(Locator dropdown) {
@@ -624,6 +627,59 @@ public abstract class BasePage {
 
     private Select dropdown(Locator locator) {
         return new Select(waitForVisible(locator));
+    }
+
+    private Select actionDropdown(Locator locator) {
+        return new Select(forAction(locator, Need.VISIBLE));
+    }
+
+    private WebElement forAction(Locator locator, Need need) {
+        HealingMode mode = HealingMode.current();
+        if (mode == HealingMode.OFF) {
+            return find(locator, need);
+        }
+        Optional<HealEvent> healedBefore = SelfHealing.known(locator);
+        if (healedBefore.isPresent() && driver.findElements(locator.by()).isEmpty()) {
+            HealEvent repeat = healedBefore.get();
+            HealEvent event = new HealEvent(repeat.locatorName(), repeat.original(), repeat.suggested(),
+                    repeat.score(), repeat.runnerUp(), mode, getCurrentUrl());
+            return useHealed(event, need);
+        }
+        try {
+            WebElement element = find(locator, need);
+            SelfHealing.capture(driver, locator, element);
+            return element;
+        } catch (TimeoutException notFound) {
+            if (!driver.findElements(locator.by()).isEmpty()) {
+                throw notFound;
+            }
+            SelfHealing.Search search = SelfHealing.search(driver, locator);
+            if (search.match().isEmpty()) {
+                notFound.addSuppressed(new IllegalStateException("Self-healing did not step in: " + search.reason()));
+                throw notFound;
+            }
+            HealEvent event = SelfHealing.record(driver, locator, search.match().get(), search.runnerUp(), mode);
+            if (mode == HealingMode.FAIL) {
+                throw new LocatorHealedException(event);
+            }
+            return find(SelfHealing.toLocator(locator.name(), event.suggested()), need);
+        }
+    }
+
+    private WebElement useHealed(HealEvent event, Need need) {
+        SelfHealing.report(event);
+        if (event.mode() == HealingMode.FAIL) {
+            throw new LocatorHealedException(event);
+        }
+        return find(SelfHealing.toLocator(event.locatorName(), event.suggested()), need);
+    }
+
+    private WebElement find(Locator locator, Need need) {
+        return switch (need) {
+            case VISIBLE -> waitForVisible(locator);
+            case CLICKABLE -> waitForClickable(locator);
+            case PRESENT -> waitForPresent(locator);
+        };
     }
 
     private List<WebElement> tableRows(Locator table) {

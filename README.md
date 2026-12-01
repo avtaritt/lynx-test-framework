@@ -92,8 +92,9 @@ The default is `not @wip`.
 |---|---|---|
 | `lynx-core` | `LynxConfig`, `TestData`, `ScenarioContext`, `Masking`, `SecretProvider` | Settings, secrets, test data, sharing values between steps |
 | `lynx-api` | `ApiClient`, `ApiResponse`, `AuthStrategy` | Every HTTP method with or without headers, query, form, file, path parameters, cookies; built-in checks such as `verifyStatus`, `verifyValue`, `verifyMatchesSchema` |
-| `lynx-ui` | `BasePage`, `BrowserSession`, `Locator` | Explicit, fluent and implicit waits; six ways to type; dropdowns, frames, shadow DOM, tabs, alerts, cookies, tables; built-in checks such as `verifyText`, `verifyVisible` |
+| `lynx-ui` | `BasePage`, `BrowserSession`, `Locator` | Explicit, fluent and implicit waits; six ways to type; dropdowns, frames, shadow DOM, tabs, alerts, cookies, tables; built-in checks such as `verifyText`, `verifyVisible`; honest self-healing for actions |
 | `lynx-bdd` | `TestContext`, `LynxHooks`, `CommonSteps`, `LynxRules` | Ready-made steps for responses and pages, screenshots on failure |
+| `lynx-guard` | `LynxGuard`, `GuardScanner`, `GuardDiff` | Scores every check in Java tests and feature files and fails a pull request that removes or loosens one |
 | `lynx-examples` | 5 Java files | Scenarios against Restful-Booker, OWASP Juice Shop and The Internet practice site |
 
 ```
@@ -132,6 +133,52 @@ public void verifyResultsInclude(String productName) {
 ```
 
 Action methods are named after what they do. Check methods start with `verify`.
+
+## lynx-guard
+
+A test can stay green after its checks are weakened, for example when an AI tool "fixes" a failing test by loosening it. lynx-guard compares the tests in a pull request with the target branch and scores every check:
+
+| Score | Kind | Examples |
+|---|---|---|
+| 4 | Whole object | `verifyBodyEquals`, `usingRecursiveComparison().isEqualTo` |
+| 3 | Exact value | `isEqualTo`, `assertEquals`, `verifyStatus`, `verifyText`, most Then steps |
+| 2 | Partial or shape | `contains`, `hasSize`, `isGreaterThan`, `verifyMatchesSchema` |
+| 1 | Presence | `isNotNull`, `isNotEmpty`, `verifyValuePresent`, "is shown" steps |
+| 0 | Cannot fail | comparing a value with itself, `assertTrue(true)`, a check inside an `if` or a swallowing `catch` |
+
+| Change | Result |
+|---|---|
+| Check removed, loosened, or made unable to fail | Fail |
+| Scenario loses a Then step | Fail |
+| `@Disabled`, `@Ignore` or `@wip` added | Fail |
+| Expected value changed | Warning |
+| Check added or strengthened | Pass, listed as strengthened |
+
+On every pull request the `Lynx Guard` workflow posts the result as a comment. If the changes are intended, a reviewer adds the label `assertions-reviewed` and the check passes.
+
+Run it locally against a checkout of `main`:
+
+```
+.\mvnw.cmd -pl lynx-guard -am package -DskipTests
+java -jar lynx-guard\target\lynx-guard-0.1.0-SNAPSHOT-cli.jar --base ..\lynx-main --head .
+```
+
+## Self-healing
+
+When a locator stops matching, Lynx can find the element it was meant to find, but only for actions and only when it is sure.
+
+- Every locator that works during a local run leaves a fingerprint (tag, id, name, type, label, text, classes and more) in `src/test/resources/lynx-fingerprints/<Page>.json`. Commit these files.
+- When an action (click, typing, hover, right click, drag, select, upload) cannot find its element, Lynx scores every visible element with the same tag against the fingerprint. It heals only when the best match scores at least 0.7 and is at least 0.1 ahead of the next one.
+- Checks never heal. `verifyText`, `getText` and the other reads fail as before, so a test can never pass by reading the wrong element.
+- Every heal is printed, attached to the scenario in the Allure report as "Self-healed locators", and listed at the end of the run with the locator to put in the code.
+
+| `ui.healing.mode` | Behaviour |
+|---|---|
+| `warn` (default on your machine) | Heals, carries on, reports the heal |
+| `fail` (default in CI) | Stops the test and names the suggested locator |
+| `off` | No fingerprints, no healing |
+
+CI never writes fingerprints. The scenario "A renamed field is healed and the heal is reported" renames the login field on the practice site and checks that the heal is reported.
 
 ## Settings
 
