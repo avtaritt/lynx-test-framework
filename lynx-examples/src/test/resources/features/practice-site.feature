@@ -55,6 +55,15 @@ Feature: Practice site
     And checkbox 2 is not ticked
 
   @ui
+  Scenario: A renamed field is healed and the heal is reported
+    Given I open the practice page "/login"
+    When I type "first" into the username field
+    And the developers rename the username field to "user-name"
+    And I type "tomsmith" into the username field while self-healing warns
+    Then the username field was healed to "id=user-name"
+    And the field with id "user-name" holds "tomsmith"
+
+  @ui
   Scenario: Every kind of dropdown and a file upload
     Given I open the practice page "/dropdown"
     Then the dropdown offers "Please select an option, Option 1, Option 2"

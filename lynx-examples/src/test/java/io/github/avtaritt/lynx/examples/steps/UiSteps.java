@@ -4,7 +4,10 @@ import io.github.avtaritt.lynx.bdd.TestContext;
 import io.github.avtaritt.lynx.core.LynxConfig;
 import io.github.avtaritt.lynx.core.TestData;
 import io.github.avtaritt.lynx.ui.BasePage;
+import io.github.avtaritt.lynx.ui.HealEvent;
+import io.github.avtaritt.lynx.ui.HealingMode;
 import io.github.avtaritt.lynx.ui.Locator;
+import io.github.avtaritt.lynx.ui.SelfHealing;
 import org.openqa.selenium.Keys;
 
 import java.time.Duration;
@@ -288,6 +291,32 @@ public class UiSteps extends BasePage {
 
     public void pasteIntoUsername(String text) {
         pasteText(USERNAME_FIELD, text);
+    }
+
+    public void renameUsernameField(String newId) {
+        executeScript("""
+                const field = document.getElementById('username');
+                document.querySelector("label[for='username']").htmlFor = arguments[0];
+                field.id = arguments[0];
+                """, newId);
+    }
+
+    public void typeUsernameWhileHealingWarns(String text) {
+        HealingMode.runWith(HealingMode.WARN, () -> type(USERNAME_FIELD, text));
+    }
+
+    public void verifyUsernameHealedTo(String expectedLocator) {
+        HealEvent heal = SelfHealing.scenarioEvents().stream()
+                .filter(event -> event.locatorName().equals(USERNAME_FIELD.name()))
+                .reduce((first, last) -> last)
+                .orElseThrow(() -> new AssertionError("no heal was reported for " + USERNAME_FIELD));
+        assertThat(heal.suggested()).as("suggested locator").isEqualTo(expectedLocator);
+        assertThat(heal.score()).as("match score").isGreaterThanOrEqualTo(0.7);
+        assertThat(heal.mode()).as("healing mode").isEqualTo(HealingMode.WARN);
+    }
+
+    public void verifyFieldWithIdHolds(String id, String expected) {
+        verifyValue(Locator.id("Practice.renamedField", id), expected);
     }
 
     public void pressKeyInKeyField(String keyName) {

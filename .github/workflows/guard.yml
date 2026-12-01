@@ -1,0 +1,66 @@
+name: Lynx Guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  guard:
+    name: Assertion guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pull request
+        uses: actions/checkout@v5
+        with:
+          path: head
+
+      - name: Check out the target branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: head/**/pom.xml
+
+      - name: Build lynx-guard
+        working-directory: head
+        run: ./mvnw -B -ntp -q -pl lynx-guard -am package -DskipTests
+
+      - name: Compare assertions with the target branch
+        working-directory: head
+        env:
+          REVIEWED: ${{ contains(github.event.pull_request.labels.*.name, 'assertions-reviewed') }}
+        run: |
+          flag=""
+          if [ "$REVIEWED" = "true" ]; then flag="--reviewed"; fi
+          java -jar lynx-guard/target/lynx-guard-*-cli.jar --base ../base --head . \
+            --markdown ../guard-report.md --json ../guard-report.json $flag
+
+      - name: Comment on the pull request
+        if: always() && hashFiles('guard-report.md') != ''
+        continue-on-error: true
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: lynx-guard
+          path: guard-report.md
+
+      - name: Upload guard report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: guard-report
+          path: |
+            guard-report.md
+            guard-report.json
+          if-no-files-found: ignore

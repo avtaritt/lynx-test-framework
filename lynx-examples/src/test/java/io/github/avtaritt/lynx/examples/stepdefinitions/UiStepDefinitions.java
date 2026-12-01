@@ -203,6 +203,26 @@ public class UiStepDefinitions {
         ui.verifyPasswordValue(expected);
     }
 
+    @When("the developers rename the username field to {string}")
+    public void renameUsernameField(String newId) {
+        ui.renameUsernameField(newId);
+    }
+
+    @When("I type {string} into the username field while self-healing warns")
+    public void typeUsernameWhileHealingWarns(String text) {
+        ui.typeUsernameWhileHealingWarns(text);
+    }
+
+    @Then("the username field was healed to {string}")
+    public void verifyUsernameHealedTo(String expectedLocator) {
+        ui.verifyUsernameHealedTo(expectedLocator);
+    }
+
+    @Then("the field with id {string} holds {string}")
+    public void verifyFieldWithIdHolds(String id, String expected) {
+        ui.verifyFieldWithIdHolds(id, expected);
+    }
+
     @When("I paste {string} into the username field")
     public void pasteIntoUsername(String text) {
         ui.pasteIntoUsername(text);

@@ -9,7 +9,13 @@ import io.cucumber.plugin.event.TestCaseFinished;
 import io.cucumber.plugin.event.TestRunFinished;
 import io.cucumber.plugin.event.TestRunStarted;
 import io.github.avtaritt.lynx.core.LynxConfig;
+import io.github.avtaritt.lynx.ui.FingerprintStore;
+import io.github.avtaritt.lynx.ui.HealEvent;
+import io.github.avtaritt.lynx.ui.HealingMode;
+import io.github.avtaritt.lynx.ui.SelfHealing;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -45,6 +51,8 @@ public class LynxBanner implements ConcurrentEventListener {
                 + "\n   tags        : " + System.getProperty("cucumber.filter.tags", "all")
                 + "\n   browser     : " + LynxConfig.getOrDefault("ui.browser", "chrome")
                 + (LynxConfig.getBoolean("ui.headless", false) ? " (headless)" : " (visible)")
+                + "\n   self-healing: " + HealingMode.configured().name().toLowerCase(Locale.ROOT)
+                + (FingerprintStore.recording() ? ", saving fingerprints" : "")
                 + "\n" + LINE);
     }
 
@@ -67,7 +75,20 @@ public class LynxBanner implements ConcurrentEventListener {
     }
 
     private void printSummary() {
-        System.out.println(LINE
+        int saved = FingerprintStore.save();
+        List<HealEvent> heals = SelfHealing.allEvents();
+        StringBuilder healing = new StringBuilder();
+        if (!heals.isEmpty()) {
+            healing.append("\n   HEALED ").append(heals.size()).append(" locator use")
+                    .append(heals.size() == 1 ? "" : "s").append(", update these locators:");
+            heals.stream().map(heal -> heal.locatorName() + ": " + heal.original() + " -> " + heal.suggested()).distinct()
+                    .forEach(text -> healing.append("\n     ").append(text));
+        }
+        if (saved > 0) {
+            healing.append("\n   Fingerprints updated in ").append(saved).append(" file")
+                    .append(saved == 1 ? "" : "s").append(" under ").append(FingerprintStore.directory());
+        }
+        System.out.println(LINE + healing
                 + "\n   LYNX finished: " + count(Status.PASSED) + " passed, " + count(Status.FAILED) + " failed, "
                 + (count(Status.SKIPPED) + count(Status.PENDING) + count(Status.UNDEFINED)) + " skipped or undefined"
                 + "\n   Report: allure open allure-report"
