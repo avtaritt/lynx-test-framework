@@ -5,6 +5,7 @@ import org.openqa.selenium.Alert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Cookie;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.ElementClickInterceptedException;
 import org.openqa.selenium.ElementNotInteractableException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
@@ -190,7 +191,10 @@ public abstract class BasePage {
     }
 
     protected void click(Locator locator) {
-        waitForClickable(locator).click();
+        waitUpTo(timeout).ignoring(ElementClickInterceptedException.class).until(ignored -> {
+            waitForClickable(locator).click();
+            return true;
+        });
     }
 
     protected boolean clickIfPresent(Locator locator, Duration waitTime) {
